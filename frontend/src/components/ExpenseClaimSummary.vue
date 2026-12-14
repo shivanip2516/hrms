@@ -65,6 +65,34 @@
 					</span>
 				</div>
 			</div>
+
+			<div class="border-t border-gray-100"></div>
+
+			<div class="grid grid-cols-2 gap-4">
+				<div class="flex flex-col gap-1">
+					<div class="flex flex-row gap-1 items-center">
+						<span class="text-gray-600 text-sm font-medium leading-5">
+							{{ __("Paid Amount") }}
+						</span>
+						<FeatherIcon name="check-circle" class="text-green-500 h-3 w-3" />
+					</div>
+					<span class="text-gray-800 text-base font-semibold leading-6">
+						{{ formatCurrency(summary.data?.paid_amount || 0, company_currency) }}
+					</span>
+				</div>
+
+				<div class="flex flex-col gap-1">
+					<div class="flex flex-row gap-1 items-center">
+						<span class="text-gray-600 text-sm font-medium leading-5">
+							{{ __("Unpaid Amount") }}
+						</span>
+						<FeatherIcon name="alert-circle" class="text-amber-500 h-3 w-3" />
+					</div>
+					<span class="text-gray-800 text-base font-semibold leading-6">
+						{{ formatCurrency(summary.data?.unpaid_amount || 0, company_currency) }}
+					</span>
+				</div>
+			</div>
 		</div>
 	</div>
 </template>

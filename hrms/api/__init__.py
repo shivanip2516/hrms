@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model import get_permitted_fields
 from frappe.model.workflow import get_workflow_name
 from frappe.query_builder import Order
-from frappe.utils import add_days, date_diff, getdate, strip_html
+from frappe.utils import add_days, date_diff, flt, getdate, strip_html
 
 from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
 
@@ -562,6 +562,10 @@ def get_expense_claim_summary() -> dict:
 	employee = get_current_employee()
 
 	from frappe.query_builder.functions import Sum
+	from hrms.hr.doctype.expense_claim.expense_claim import (
+		get_outstanding_amount_for_claim,
+		get_total_reimbursed_amount,
+	)
 
 	Claim = frappe.qb.DocType("Expense Claim")
 
@@ -598,6 +602,35 @@ def get_expense_claim_summary() -> dict:
 		)
 		.where((Claim.docstatus != 2) & (Claim.employee == employee))
 	).run(as_dict=True)[0]
+
+	# Use the standard reimbursement and outstanding calculations for all of the
+	# employee's approved, submitted claims. This is intentionally independent
+	# of the limited Recent Expenses list shown in the PWA.
+	approved_claims = frappe.get_all(
+		"Expense Claim",
+		filters={"employee": employee, "docstatus": 1, "approval_status": "Approved"},
+		fields=[
+			"name",
+			"grand_total",
+			"is_paid",
+			"total_sanctioned_amount",
+			"total_taxes_and_charges",
+			"total_amount_reimbursed",
+			"total_advance_amount",
+		],
+	)
+
+	paid_amount = 0
+	unpaid_amount = 0
+	for claim in approved_claims:
+		# get_total_reimbursed_amount accounts for submitted Payment Entries and
+		# Journal Entries, including reversals and partial reimbursements.
+		claim.total_amount_reimbursed = get_total_reimbursed_amount(claim)
+		paid_amount += flt(claim.total_amount_reimbursed)
+		unpaid_amount += flt(get_outstanding_amount_for_claim(claim))
+
+	summary["paid_amount"] = paid_amount
+	summary["unpaid_amount"] = unpaid_amount
 
 	currency = frappe.db.get_value("Company", summary.company, "default_currency")
 	summary["currency"] = currency
